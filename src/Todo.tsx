@@ -97,7 +97,7 @@ export function Todo() {
               maxLength={MAX_TITLE}
               autoComplete="off"
               enterKeyHint="done"
-              className="h-10 w-full rounded-[10px] bg-(--todo)/25 pr-11 pl-4 text-[15px] shadow-[0_0_2px_1px_rgb(29_29_29/0.2)] backdrop-blur-[2px] outline-none placeholder:text-white/75 focus-visible:shadow-[0_0_0_1.5px_rgb(255_255_255/0.7)]"
+              className="h-10 w-full rounded-[10px] bg-(--todo)/25 pr-11 pl-4 text-[15px] shadow-[0_0_2px_1px_rgb(29_29_29/0.2)] backdrop-blur-[2px] outline-none placeholder:text-white focus-visible:shadow-[0_0_0_1.5px_rgb(255_255_255/0.7)]"
             />
             {/* it comes out once there's something to add, as in 2022 */}
             <button
@@ -134,7 +134,7 @@ export function Todo() {
         {tasks.length > 0 ? (
           <TaskList tasks={tasks} dispatch={dispatch} say={say} onEmptied={() => input.current?.focus()} />
         ) : (
-          <p className="m-auto pb-8 text-center text-sm text-white/85">nothing to do. enjoy it.</p>
+          <p className="m-auto pb-8 text-center text-sm">nothing to do. enjoy it.</p>
         )}
         <p aria-live="polite" className="sr-only">
           {news}

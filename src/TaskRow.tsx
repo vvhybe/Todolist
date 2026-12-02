@@ -60,7 +60,7 @@ export function TaskRow({ task, lifted, row, grip, cross, onChange, onDelete }: 
       className={cx(
         "group relative flex min-h-[52px] flex-none items-center gap-2.5 rounded-[10px] py-1.5 pr-2 shadow-[0_0_4px_2px_rgb(29_29_29/0.2)]",
         "transition-[background-color,scale,box-shadow,opacity] duration-200 ease-[cubic-bezier(0.19,1,0.22,1)] motion-safe:starting:scale-50 motion-safe:starting:opacity-0",
-        task.done ? "bg-(--todo-dark)/20" : "bg-(--todo-row)",
+        task.done ? "bg-(--todo-dark)/65" : "bg-(--todo-row)",
         lifted ? "z-10 scale-[1.03] shadow-[0_12px_28px_rgb(0_0_0/0.35)]" : "pointer-fine:hover:scale-[1.02]",
       )}
     >
@@ -102,14 +102,14 @@ export function TaskRow({ task, lifted, row, grip, cross, onChange, onDelete }: 
             htmlFor={id}
             className={cx(
               "block cursor-pointer text-[15px] leading-snug font-medium wrap-anywhere",
-              task.done && "text-white/70 line-through decoration-(--todo) decoration-2",
+              task.done && "text-white/90 line-through decoration-(--todo) decoration-2",
             )}
           >
             {task.title}
           </label>
           {/* an id nudged past the last moment a date can hold has no date to show */}
           {!Number.isNaN(added.getTime()) && (
-            <time dateTime={added.toISOString()} className="block text-[11px] text-white/80">
+            <time dateTime={added.toISOString()} className="block text-[11px]">
               {addedLabel(added)}
             </time>
           )}
