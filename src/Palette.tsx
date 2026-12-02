@@ -4,7 +4,7 @@ import { THEMES } from "./themes";
 
 /**
  * The palette button, top right as in 2022: it slides the eleven colours out beside it. Picking one wears it
- * at once; a click elsewhere or Esc puts them away.
+ * at once; a click elsewhere, the focus leaving, or Esc puts them away.
  */
 export function Palette({ theme, onPick }: { theme: string; onPick: (name: string) => void }) {
   const [open, setOpen] = useState(false);
@@ -21,21 +21,26 @@ export function Palette({ theme, onPick }: { theme: string; onPick: (name: strin
     const away = (e: PointerEvent) => {
       if (!box.current?.contains(e.target as Node)) setOpen(false);
     };
-    const esc = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOpen(false);
-      button.current?.focus();
-    };
     document.addEventListener("pointerdown", away);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("pointerdown", away);
-      document.removeEventListener("keydown", esc);
-    };
+    return () => document.removeEventListener("pointerdown", away);
   }, [open]);
 
   return (
-    <div ref={box} className="relative flex-none">
+    <div
+      ref={box}
+      className="relative flex-none"
+      // the focus gone elsewhere on the page puts the colours away; a window left behind doesn't
+      onBlur={(e) => {
+        if (open && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+      // Esc is the palette's only while the focus is in it
+      onKeyDown={(e) => {
+        if (!open || e.key !== "Escape") return;
+        e.preventDefault();
+        setOpen(false);
+        button.current?.focus();
+      }}
+    >
       {open && (
         <div
           id={swatches}

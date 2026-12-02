@@ -59,6 +59,27 @@ test("a click anywhere else puts the colours away", async ({ page }) => {
   await expect(palette(page)).toHaveAttribute("aria-expanded", "false");
 });
 
+test("the colours go away once the focus leaves them, and leave Esc to whatever has it then", async ({ page }) => {
+  await palette(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(swatches(page).getByRole("radio", { name: "blue" })).toBeFocused();
+  // past the palette button, out to the field
+  await page.keyboard.press("Tab");
+  await expect(swatches(page)).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("new task")).toBeFocused();
+  await expect(swatches(page)).toBeHidden();
+
+  // a rename's Esc is the rename's: the focus goes back to its pencil
+  await palette(page).click();
+  const pencil = page.getByRole("button", { name: "rename pick a colour, top right" });
+  await pencil.focus();
+  await expect(swatches(page)).toBeHidden();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Escape");
+  await expect(pencil).toBeFocused();
+});
+
 test("a kept theme is worn as the list opens, straight from the page's blue to it", async ({ page }) => {
   await keep(page, JSON.stringify({ tasks: [], theme: "pink" }));
   // record every theme-color the page shows while it loads
