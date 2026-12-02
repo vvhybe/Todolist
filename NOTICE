@@ -3,8 +3,15 @@ Scope: the MIT license in LICENSE covers the source code only.
 The app icon and the vvhybe name and mark are NOT covered and remain all
 rights reserved. Copyright (c) 2022-2026 Yassine Bouba (vvhybe).
 
-The fonts in assets/fonts are under the SIL Open Font License
-(assets/fonts/Funnel-OFL.txt).
+Funnel Sans and Funnel Display are under the SIL Open Font License 1.1:
+the files in assets/fonts (assets/fonts/Funnel-OFL.txt), which draw the
+social card, and the Funnel Sans the app itself bundles from the
+@fontsource-variable/funnel-sans package, whose copy of the licence ships
+in that package.
+
+The eleven wave images in public/waves came with the 2022 version
+(src/imgs/BG at the `original` tag), trimmed of an id. Where they were
+made isn't recorded, so they are NOT covered by the MIT license either.
 
 The version first built in 2022, at the `original` tag, was published
 without a licence; this one doesn't reach back to it.

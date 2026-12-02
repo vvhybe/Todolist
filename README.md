@@ -28,7 +28,8 @@ side, the add button that pops out once there's something to add, and the newest
 New since then: moving tasks, by dragging and by keyboard, with the bar for a handle; renaming that can be
 called off; a count of what's left; a first visit that isn't an empty list; type that reads in every theme;
 keyboard and screen reader use throughout; light mode around it; a rebuild in TypeScript; and tests. The list's
-rules are tested on their own, and the browser tests drag tasks with a mouse and with a finger.
+rules are tested on their own, the browser tests drag tasks with a mouse and with a finger, and one measures
+every line of text against the waves behind it, in all eleven colours: none falls under 4.5:1.
 
 The 2022 version is still here, untouched, at the [`original`](https://github.com/vvhybe/Todolist/tree/original)
 tag.
@@ -58,9 +59,9 @@ resvg --skip-system-fonts --use-fonts-dir assets/fonts --resources-dir public as
 
 ## Licence
 
-The code is MIT. The app icon and the vvhybe name and mark are not covered, and the fonts are under the SIL Open
-Font License. The 2022 version at the `original` tag was published without a licence. See [LICENSE](LICENSE) and
-[NOTICE](NOTICE).
+The code is MIT. The app icon and the vvhybe name and mark are not covered, nor are the wave images, which came
+with the 2022 version; the fonts are under the SIL Open Font License. The 2022 version at the `original` tag was
+published without a licence. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 ---
 
