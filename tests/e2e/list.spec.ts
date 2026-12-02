@@ -6,6 +6,10 @@ const titles = (page: Page) => rows(page).locator("label");
 const field = (page: Page) => page.getByLabel("new task");
 const row = (page: Page, title: string) => rows(page).filter({ has: page.getByText(title, { exact: true }) });
 
+/** Waits for the rows to stop moving (they pop in, and glide when moved), so their boxes can be measured. */
+const settled = (page: Page) =>
+  page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
+
 /** Opens the app on a list of these tasks, newest first, none done. */
 async function openWith(page: Page, list: string[], theme = "blue") {
   await page.goto("/");
@@ -13,6 +17,7 @@ async function openWith(page: Page, list: string[], theme = "blue") {
   await page.evaluate(([key, value]) => localStorage.setItem(key, value), [KEY, JSON.stringify({ tasks, theme })]);
   await page.reload();
   await expect(titles(page)).toHaveText(list);
+  await settled(page);
 }
 
 test("a first visit finds a few tasks that show the way", async ({ page }) => {
@@ -152,6 +157,7 @@ test("a task moves by dragging its bar, and the others make way", async ({ page 
   await expect(page.getByText("a, moved to 3 of 4")).toBeAttached();
 
   // and back up to the top
+  await settled(page);
   const from = await page.getByRole("button", { name: "move a" }).boundingBox();
   const top = await row(page, "b").boundingBox();
   await page.mouse.move(from!.x + from!.width / 2, from!.y + from!.height / 2);
