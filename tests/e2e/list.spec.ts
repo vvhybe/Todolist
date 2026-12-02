@@ -135,6 +135,18 @@ test("storage it can't read starts fresh", async ({ page }) => {
   expect(await page.evaluate(() => (window as unknown as { read: string[] }).read[0])).toBe("{not json");
 });
 
+test("a task whose id no date can hold is dropped, and the list still opens", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await keep(page, JSON.stringify({ tasks: [{ id: 1e17, title: "from far in the future", done: false }] }));
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("todolist");
+  await expect(page.getByText("nothing to do. enjoy it.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("nothing to do. enjoy it.")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("blocked storage still lets the list work", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, "localStorage", {

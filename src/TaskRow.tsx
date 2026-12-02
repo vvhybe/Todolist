@@ -5,8 +5,8 @@ import { cx } from "./lib/cx";
 import type { Task } from "./tasks";
 
 /** When a task was added, in the visitor's own time: "2 Dec, 14:02". */
-const addedLabel = (task: Task) =>
-  new Date(task.id).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const addedLabel = (added: Date) =>
+  added.toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /** the round buttons that pop out of a task on the desktop; a phone has nothing to point with, so they stay */
 const ACTION =
@@ -35,6 +35,7 @@ export function TaskRow({ task, lifted, row, grip, onChange, onDelete }: Props) 
   // set while the field is open, so its blur on the way out doesn't close it a second time
   const open = useRef(false);
   const pencil = useRef<HTMLButtonElement>(null);
+  const added = new Date(task.id);
 
   const rename = () => {
     open.current = true;
@@ -104,9 +105,12 @@ export function TaskRow({ task, lifted, row, grip, onChange, onDelete }: Props) 
           >
             {task.title}
           </label>
-          <time dateTime={new Date(task.id).toISOString()} className="block text-[11px] text-white/80">
-            {addedLabel(task)}
-          </time>
+          {/* an id nudged past the last moment a date can hold has no date to show */}
+          {!Number.isNaN(added.getTime()) && (
+            <time dateTime={added.toISOString()} className="block text-[11px] text-white/80">
+              {addedLabel(added)}
+            </time>
+          )}
         </div>
       ) : (
         <form

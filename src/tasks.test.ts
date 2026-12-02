@@ -138,6 +138,20 @@ describe("keeping it in the browser", () => {
     expect(load(raw, NOW)).toEqual(state([task(1, "kept"), task(5, "trimmed", true)], "aqua"));
   });
 
+  it("drops a task whose id isn't a whole number a date can hold", () => {
+    const raw = JSON.stringify({
+      tasks: [
+        task(8.64e15, "the last moment a date can hold"),
+        task(-8.64e15, "the first"),
+        task(1e17, "past the last"),
+        task(-1e17, "before the first"),
+        task(2 ** 53, "too big to count on"),
+        task(1.5, "a fraction"),
+      ],
+    });
+    expect(titles(load(raw, NOW))).toEqual(["the last moment a date can hold", "the first"]);
+  });
+
   it("falls back to the default theme when the kept one is unknown", () => {
     expect(load(JSON.stringify({ tasks: [], theme: "purpel" }), NOW).theme).toBe(DEFAULT_THEME);
   });

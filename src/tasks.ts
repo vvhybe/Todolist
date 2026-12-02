@@ -80,14 +80,17 @@ export function reducer(state: State, action: Action): State {
 const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-/** A task as kept, if it can be read as one: a whole number id, a title, done or not. */
+/** The furthest a date reaches either side of 1970, in milliseconds: an id past it has no date to show. */
+const LAST_MOMENT = 8.64e15;
+
+/** A task as kept, if it can be read as one: an id that's a moment a date can hold, a title, done or not. */
 function readTask(value: unknown): Task | null {
   if (!record(value)) return null;
   const { id, title, done } = value;
-  if (typeof id !== "number" || !Number.isFinite(id) || typeof title !== "string" || typeof done !== "boolean")
-    return null;
+  const moment = Number.isSafeInteger(id) && Math.abs(id as number) <= LAST_MOMENT;
+  if (!moment || typeof title !== "string" || typeof done !== "boolean") return null;
   const tidied = tidy(title);
-  return tidied ? { id, title: tidied, done } : null;
+  return tidied ? { id: id as number, title: tidied, done } : null;
 }
 
 /**
