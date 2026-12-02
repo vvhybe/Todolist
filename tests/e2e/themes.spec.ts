@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { keep } from "./keep";
 
 const rootVar = (page: Page, name: string) =>
   page.evaluate((n) => document.documentElement.style.getPropertyValue(n), name);
@@ -59,7 +60,7 @@ test("a click anywhere else puts the colours away", async ({ page }) => {
 });
 
 test("a kept theme is worn as the list opens, straight from the page's blue to it", async ({ page }) => {
-  await page.evaluate(() => localStorage.setItem("todolist", JSON.stringify({ tasks: [], theme: "pink" })));
+  await keep(page, JSON.stringify({ tasks: [], theme: "pink" }));
   // record every theme-color the page shows while it loads
   await page.addInitScript(() => {
     const seen: string[] = [];

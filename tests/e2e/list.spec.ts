@@ -1,21 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
+import { keep, settled } from "./keep";
 
-const KEY = "todolist";
 const rows = (page: Page) => page.getByRole("list", { name: "tasks" }).getByRole("listitem");
 const titles = (page: Page) => rows(page).locator("label");
 const field = (page: Page) => page.getByLabel("new task");
 const row = (page: Page, title: string) => rows(page).filter({ has: page.getByText(title, { exact: true }) });
 
-/** Waits for the rows to stop moving (they pop in, and glide when moved), so their boxes can be measured. */
-const settled = (page: Page) =>
-  page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
-
-/** Opens the app on a list of these tasks, newest first, none done. */
-async function openWith(page: Page, list: string[], theme = "blue") {
+/** Opens the app on a list of these tasks, newest first; the ones named in `done` are ticked off. */
+async function openWith(page: Page, list: string[], { theme = "blue", done = [] as string[] } = {}) {
+  const tasks = list.map((title, i) => ({ id: Date.UTC(2026, 0, 10 - i), title, done: done.includes(title) }));
+  await keep(page, JSON.stringify({ tasks, theme }));
   await page.goto("/");
-  const tasks = list.map((title, i) => ({ id: Date.UTC(2026, 0, 10 - i), title, done: false }));
-  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [KEY, JSON.stringify({ tasks, theme })]);
-  await page.reload();
   await expect(titles(page)).toHaveText(list);
   await settled(page);
 }
@@ -122,12 +117,25 @@ test("the tasks, their order and the theme survive a reload; an emptied list sta
   await expect(page.getByText("nothing to do. enjoy it.")).toBeVisible();
 });
 
-test("storage it can't read starts fresh, and blocked storage still lets the list work", async ({ page }) => {
+test("storage it can't read starts fresh", async ({ page }) => {
+  await keep(page, "{not json");
+  // what the app reads, so the test can't pass on a fresh start it never had to make
+  await page.addInitScript(() => {
+    const read: (string | null)[] = [];
+    (window as unknown as { read: typeof read }).read = read;
+    const get = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (key: string) {
+      const value = get.call(this, key);
+      if (key === "todolist") read.push(value);
+      return value;
+    };
+  });
   await page.goto("/");
-  await page.evaluate((key) => localStorage.setItem(key, "{not json"), KEY);
-  await page.reload();
   await expect(rows(page)).toHaveCount(3);
+  expect(await page.evaluate(() => (window as unknown as { read: string[] }).read[0])).toBe("{not json");
+});
 
+test("blocked storage still lets the list work", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, "localStorage", {
       get() {
@@ -135,7 +143,7 @@ test("storage it can't read starts fresh, and blocked storage still lets the lis
       },
     });
   });
-  await page.reload();
+  await page.goto("/");
   await expect(rows(page)).toHaveCount(3);
   await field(page).fill("still works");
   await field(page).press("Enter");
