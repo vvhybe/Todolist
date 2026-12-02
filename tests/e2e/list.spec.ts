@@ -98,6 +98,42 @@ test("a task is deleted by its cross; the done ones go together; all can be done
   await expect(page.getByRole("button", { name: "mark all done" })).toBeDisabled();
 });
 
+test("a deleted task hands the focus on: to the next task's cross, the one before it at the end, then the field", async ({
+  page,
+}) => {
+  await openWith(page, ["a", "b", "c"]);
+  await page.getByRole("button", { name: "delete b" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(titles(page)).toHaveText(["a", "c"]);
+  await expect(page.getByRole("button", { name: "delete c" })).toBeFocused();
+  await expect(page.getByText("deleted b", { exact: true })).toBeAttached();
+
+  await page.keyboard.press("Enter");
+  await expect(titles(page)).toHaveText(["a"]);
+  await expect(page.getByRole("button", { name: "delete a" })).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("nothing to do. enjoy it.")).toBeVisible();
+  await expect(field(page)).toBeFocused();
+  await expect(page.getByText("deleted a", { exact: true })).toBeAttached();
+});
+
+test("clearing the done tasks, or adding one by the button, leaves the focus in the field", async ({ page }) => {
+  await openWith(page, ["a", "b", "c"], { done: ["a", "c"] });
+  await page.getByRole("button", { name: "clear done" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(titles(page)).toHaveText(["b"]);
+  await expect(field(page)).toBeFocused();
+  await expect(page.getByText("cleared 2 done", { exact: true })).toBeAttached();
+
+  await field(page).fill("by the button");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "add task" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(titles(page)).toHaveText(["by the button", "b"]);
+  await expect(field(page)).toBeFocused();
+});
+
 test("the tasks, their order and the theme survive a reload; an emptied list stays empty", async ({ page }) => {
   await openWith(page, ["a", "b", "c"]);
   await row(page, "b").getByRole("checkbox").check();

@@ -13,25 +13,39 @@ import { TaskRow } from "./TaskRow";
 /** a task being dragged: its place when it was taken, where on it the pointer took hold, where the pointer is */
 type Drag = { id: number; from: number; grab: number; y: number };
 
+/** a button of a task's that takes the focus once the list has laid out again */
+type Refocus = { id: number; part: "grip" | "cross" };
+
+type Props = {
+  tasks: Task[];
+  dispatch: Dispatch<Action>;
+  /** tells a screen reader what just happened */
+  say: (news: string) => void;
+  /** the last task has gone, with the focus on its cross: the list hands the focus back */
+  onEmptied: () => void;
+};
+
 const EASE = "cubic-bezier(0.19, 1, 0.22, 1)";
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
  * The tasks, newest on top unless moved. A task moves by its bar: dragged, it follows the pointer and the
  * others make way as it passes their middle; focused, the arrow keys move it a place at a time, and Home
- * and End to either end. Rows glide to their new places.
+ * and End to either end. Rows glide to their new places. A deleted task hands the focus to the next one's
+ * cross, or the one before it at the end of the list.
  */
-export function TaskList({ tasks, dispatch }: { tasks: Task[]; dispatch: Dispatch<Action> }) {
+export function TaskList({ tasks, dispatch, say, onEmptied }: Props) {
   const list = useRef<HTMLUListElement>(null);
   const rows = useRef(new Map<number, HTMLLIElement>());
   const grips = useRef(new Map<number, HTMLButtonElement>());
+  const crosses = useRef(new Map<number, HTMLButtonElement>());
   // each row's place at the last layout, so a row that moved can glide from there
   const places = useRef(new Map<number, number>());
   const drag = useRef<Drag | null>(null);
-  // the task whose bar the keyboard was moving, to keep the focus on it once it's moved
-  const refocus = useRef<number | null>(null);
+  // where the focus goes once the list is laid out: the bar the keyboard was moving, or the cross of the task
+  // after a deleted one
+  const refocus = useRef<Refocus | null>(null);
   const [lifted, setLifted] = useState<number | null>(null);
-  const [said, say] = useState("");
 
   // the tasks as last laid out, for the drag's window listeners, which outlive the render that started them
   const latest = useRef(tasks);
@@ -64,8 +78,9 @@ export function TaskList({ tasks, dispatch }: { tasks: Task[]; dispatch: Dispatc
     }
     places.current = next;
     follow();
-    if (refocus.current !== null) {
-      grips.current.get(refocus.current)?.focus();
+    if (refocus.current) {
+      const { id, part } = refocus.current;
+      (part === "grip" ? grips : crosses).current.get(id)?.focus();
       refocus.current = null;
     }
   }, [tasks]);
@@ -138,61 +153,73 @@ export function TaskList({ tasks, dispatch }: { tasks: Task[]; dispatch: Dispatc
     };
   };
 
+  const remove = (task: Task) => {
+    const all = latest.current;
+    const at = all.findIndex((t) => t.id === task.id);
+    const heir = all[at + 1] ?? all[at - 1];
+    if (heir) refocus.current = { id: heir.id, part: "cross" };
+    else onEmptied();
+    dispatch({ type: "remove", id: task.id });
+    say(`deleted ${task.title}`);
+  };
+
   const nudge = (id: number) => (e: KeyboardEvent<HTMLButtonElement>) => {
     const from = placeOf(id);
     const to = { ArrowUp: from - 1, ArrowDown: from + 1, Home: 0, End: tasks.length - 1 }[e.key];
     if (to === undefined) return;
     e.preventDefault();
     if (to < 0 || to >= tasks.length || to === from) return;
-    refocus.current = id;
+    refocus.current = { id, part: "grip" };
     dispatch({ type: "move", id, to });
     announce(id, to);
   };
 
   return (
-    <>
-      <ul
-        ref={list}
-        aria-label="tasks"
-        // nothing gets selected while a task is carried
-        data-carrying={lifted !== null || undefined}
-        className="relative -mx-1.5 mt-3 flex min-h-0 flex-1 [scrollbar-width:thin] [scrollbar-color:rgb(255_255_255/0.35)_transparent] flex-col gap-2.5 overflow-y-auto overscroll-contain [mask-image:linear-gradient(transparent,black_10px,black_calc(100%-10px),transparent)] px-1.5 py-1.5 data-carrying:select-none"
-      >
-        {tasks.map((t) => (
-          <TaskRow
-            key={t.id}
-            task={t}
-            lifted={lifted === t.id}
-            row={(li) => {
-              if (!li) return;
-              rows.current.set(t.id, li);
+    <ul
+      ref={list}
+      aria-label="tasks"
+      // nothing gets selected while a task is carried
+      data-carrying={lifted !== null || undefined}
+      className="relative -mx-1.5 mt-3 flex min-h-0 flex-1 [scrollbar-width:thin] [scrollbar-color:rgb(255_255_255/0.35)_transparent] flex-col gap-2.5 overflow-y-auto overscroll-contain [mask-image:linear-gradient(transparent,black_10px,black_calc(100%-10px),transparent)] px-1.5 py-1.5 data-carrying:select-none"
+    >
+      {tasks.map((t) => (
+        <TaskRow
+          key={t.id}
+          task={t}
+          lifted={lifted === t.id}
+          row={(li) => {
+            if (!li) return;
+            rows.current.set(t.id, li);
+            return () => {
+              rows.current.delete(t.id);
+            };
+          }}
+          grip={{
+            ref: (b: HTMLButtonElement | null) => {
+              if (!b) return;
+              grips.current.set(t.id, b);
               return () => {
-                rows.current.delete(t.id);
+                grips.current.delete(t.id);
               };
-            }}
-            grip={{
-              ref: (b: HTMLButtonElement | null) => {
-                if (!b) return;
-                grips.current.set(t.id, b);
-                return () => {
-                  grips.current.delete(t.id);
-                };
-              },
-              onPointerDown: grab(t.id),
-              onKeyDown: nudge(t.id),
-            }}
-            onChange={(change) =>
-              dispatch(
-                "done" in change ? { type: "toggle", id: t.id, ...change } : { type: "rename", id: t.id, ...change },
-              )
-            }
-            onDelete={() => dispatch({ type: "remove", id: t.id })}
-          />
-        ))}
-      </ul>
-      <p aria-live="polite" className="sr-only">
-        {said}
-      </p>
-    </>
+            },
+            onPointerDown: grab(t.id),
+            onKeyDown: nudge(t.id),
+          }}
+          onChange={(change) =>
+            dispatch(
+              "done" in change ? { type: "toggle", id: t.id, ...change } : { type: "rename", id: t.id, ...change },
+            )
+          }
+          cross={(b) => {
+            if (!b) return;
+            crosses.current.set(t.id, b);
+            return () => {
+              crosses.current.delete(t.id);
+            };
+          }}
+          onDelete={() => remove(t)}
+        />
+      ))}
+    </ul>
   );
 }

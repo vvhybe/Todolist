@@ -1,5 +1,5 @@
 import { ListChecks, ListRestart, Plus, Trash2 } from "lucide-react";
-import { useEffect, useId, useLayoutEffect, useReducer, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { Palette } from "./Palette";
 import { MAX_TITLE, STORAGE_KEY, left, load, reducer, save } from "./tasks";
 import { TaskList } from "./TaskList";
@@ -28,6 +28,9 @@ export function Todo() {
   const { tasks, theme } = state;
   const [title, setTitle] = useState("");
   const field = useId();
+  const input = useRef<HTMLInputElement>(null);
+  // what a screen reader is told: a task deleted, the done ones cleared, a task moved
+  const [news, say] = useState("");
   const kept = save(state);
   const open = left(tasks);
   const allDone = tasks.length > 0 && open === 0;
@@ -50,6 +53,16 @@ export function Todo() {
     if (!title.trim()) return;
     dispatch({ type: "add", title, now: Date.now() });
     setTitle("");
+    // added by the button, which goes away with the title: the focus stays where the next task is typed
+    input.current?.focus();
+  };
+
+  const clear = () => {
+    const done = tasks.length - open;
+    dispatch({ type: "clear" });
+    say(`cleared ${done} done`);
+    // the button can't be pressed again, and would lose the focus
+    input.current?.focus();
   };
 
   return (
@@ -76,6 +89,7 @@ export function Todo() {
               new task
             </label>
             <input
+              ref={input}
               id={field}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -110,7 +124,7 @@ export function Todo() {
             aria-label="clear done"
             title="clear done"
             disabled={open === tasks.length}
-            onClick={() => dispatch({ type: "clear" })}
+            onClick={clear}
             className={SQUARE}
           >
             <Trash2 aria-hidden className="size-5" />
@@ -118,10 +132,13 @@ export function Todo() {
         </form>
 
         {tasks.length > 0 ? (
-          <TaskList tasks={tasks} dispatch={dispatch} />
+          <TaskList tasks={tasks} dispatch={dispatch} say={say} onEmptied={() => input.current?.focus()} />
         ) : (
           <p className="m-auto pb-8 text-center text-sm text-white/85">nothing to do. enjoy it.</p>
         )}
+        <p aria-live="polite" className="sr-only">
+          {news}
+        </p>
       </div>
     </section>
   );

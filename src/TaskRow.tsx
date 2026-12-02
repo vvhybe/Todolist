@@ -19,6 +19,8 @@ type Props = {
   row: Ref<HTMLLIElement>;
   /** the bar a task is moved by: its pointer and key handlers, from the list */
   grip: ComponentProps<"button">;
+  /** the cross that deletes it */
+  cross: Ref<HTMLButtonElement>;
   onChange: (change: { done: boolean } | { title: string }) => void;
   onDelete: () => void;
 };
@@ -28,7 +30,7 @@ type Props = {
  * and a cross. The bar is what moves it now. The pencil turns the title into a field: Enter or the tick keeps
  * the new title, leaving the field keeps it too, and Esc puts it back as it was.
  */
-export function TaskRow({ task, lifted, row, grip, onChange, onDelete }: Props) {
+export function TaskRow({ task, lifted, row, grip, cross, onChange, onDelete }: Props) {
   const id = useId();
   // the title being typed while renaming; null when not renaming
   const [draft, setDraft] = useState<string | null>(null);
@@ -152,7 +154,7 @@ export function TaskRow({ task, lifted, row, grip, onChange, onDelete }: Props) 
           <button ref={pencil} aria-label={`rename ${task.title}`} title="rename" className={ACTION} onClick={rename}>
             <Pencil aria-hidden className="size-3.5" />
           </button>
-          <button aria-label={`delete ${task.title}`} title="delete" className={ACTION} onClick={onDelete}>
+          <button ref={cross} aria-label={`delete ${task.title}`} title="delete" className={ACTION} onClick={onDelete}>
             <X aria-hidden className="size-4" />
           </button>
         </span>
