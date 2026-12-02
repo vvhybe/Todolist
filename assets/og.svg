@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630">
+  <!-- the card todo.vvhybe.app shares, rendered to public/og.png with resvg (see the README) -->
+  <image x="0" y="0" width="1200" height="630" preserveAspectRatio="xMidYMid slice" xlink:href="waves/blue.svg"/>
+  <rect x="70" y="70" width="1060" height="490" rx="40" fill="#1d377c" fill-opacity="0.4"/>
+  <clipPath id="tile"><rect x="150" y="165" width="300" height="300" rx="56"/></clipPath>
+  <image x="150" y="165" width="300" height="300" clip-path="url(#tile)" xlink:href="icon-512.png"/>
+  <text x="520" y="300" font-family="Funnel Display" font-weight="600" font-size="104" fill="#ffffff" letter-spacing="-2">todolist</text>
+  <text x="524" y="368" font-family="Funnel Sans" font-weight="450" font-size="38" fill="#ffffff" fill-opacity="0.85">A todo list that wears your colour.</text>
+  <text x="524" y="470" font-family="Funnel Sans" font-weight="450" font-size="28" fill="#ffffff" fill-opacity="0.75">todo.vvhybe.app · a vvhybe app</text>
+</svg>
