@@ -1,0 +1,13 @@
+[
+  { "name": "gray", "--todo": "#979797", "--todo-deep": "#727171", "--todo-dark": "#434343" },
+  { "name": "black", "--todo": "#5a595c", "--todo-deep": "#6b6b6b", "--todo-dark": "#141414" },
+  { "name": "purple", "--todo": "#9d5dfd", "--todo-deep": "#7e46d1", "--todo-dark": "#441d7e" },
+  { "name": "pink", "--todo": "#cc2769", "--todo-deep": "#9a1a4d", "--todo-dark": "#641534" },
+  { "name": "blue", "--todo": "#609ffd", "--todo-deep": "#4e89e2", "--todo-dark": "#1d377c" },
+  { "name": "keppel", "--todo": "#38a3a5", "--todo-deep": "#2b9092", "--todo-dark": "#135152" },
+  { "name": "coral", "--todo": "#c4483c", "--todo-deep": "#b6463c", "--todo-dark": "#68192e" },
+  { "name": "brown", "--todo": "#916e53", "--todo-deep": "#755944", "--todo-dark": "#483426" },
+  { "name": "moss", "--todo": "#808341", "--todo-deep": "#717335", "--todo-dark": "#424328" },
+  { "name": "aqua", "--todo": "#75b3a6", "--todo-deep": "#59988b", "--todo-dark": "#3a6058" },
+  { "name": "peru", "--todo": "#b9822f", "--todo-deep": "#b7812f", "--todo-dark": "#755423" }
+]

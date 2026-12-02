@@ -1,0 +1,221 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const KEY = "todolist";
+const rows = (page: Page) => page.getByRole("list", { name: "tasks" }).getByRole("listitem");
+const titles = (page: Page) => rows(page).locator("label");
+const field = (page: Page) => page.getByLabel("new task");
+const row = (page: Page, title: string) => rows(page).filter({ has: page.getByText(title, { exact: true }) });
+
+/** Opens the app on a list of these tasks, newest first, none done. */
+async function openWith(page: Page, list: string[], theme = "blue") {
+  await page.goto("/");
+  const tasks = list.map((title, i) => ({ id: Date.UTC(2026, 0, 10 - i), title, done: false }));
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [KEY, JSON.stringify({ tasks, theme })]);
+  await page.reload();
+  await expect(titles(page)).toHaveText(list);
+}
+
+test("a first visit finds a few tasks that show the way", async ({ page }) => {
+  await page.goto("/");
+  await expect(titles(page)).toHaveText([
+    "pick a colour, top right",
+    "drag a task by its bar to move it",
+    "open the todolist",
+  ]);
+  await expect(page.getByText("2 left")).toBeVisible();
+});
+
+test("a new task goes on top, by Enter or by the button; a blank one doesn't", async ({ page }) => {
+  await openWith(page, ["water the plants"]);
+  const add = page.getByRole("button", { name: "add task" });
+  await expect(add).toBeDisabled();
+
+  await field(page).fill("   ");
+  await expect(add).toBeDisabled();
+  await field(page).press("Enter");
+  await expect(rows(page)).toHaveCount(1);
+
+  await field(page).fill("  buy bread ");
+  await field(page).press("Enter");
+  await field(page).fill("call the bank");
+  await add.click();
+  await expect(titles(page)).toHaveText(["call the bank", "buy bread", "water the plants"]);
+  await expect(field(page)).toHaveValue("");
+  await expect(page.getByText("3 left")).toBeVisible();
+});
+
+test("a task is ticked off by its circle or its title, and counted", async ({ page }) => {
+  await openWith(page, ["a", "b"]);
+  await row(page, "a").getByRole("checkbox").check();
+  await expect(page.getByText("1 left")).toBeVisible();
+  await row(page, "b").locator("label").click();
+  await expect(page.getByText("all done")).toBeVisible();
+  await row(page, "a").getByRole("checkbox").uncheck();
+  await expect(page.getByText("1 left")).toBeVisible();
+});
+
+test("the pencil renames a task: Enter keeps the new title, Esc puts the old one back", async ({ page }) => {
+  await openWith(page, ["by thursday", "something else"]);
+  await row(page, "by thursday").hover();
+  await page.getByRole("button", { name: "rename by thursday" }).click();
+  const box = page.getByRole("textbox", { name: "rename by thursday" });
+  await expect(box).toBeFocused();
+  await box.fill("by friday");
+  await box.press("Enter");
+  await expect(titles(page)).toHaveText(["by friday", "something else"]);
+  await expect(page.getByRole("button", { name: "rename by friday" })).toBeFocused();
+
+  await page.getByRole("button", { name: "rename by friday" }).press("Enter");
+  await page.getByRole("textbox", { name: "rename by friday" }).fill("never mind");
+  await page.keyboard.press("Escape");
+  await expect(titles(page)).toHaveText(["by friday", "something else"]);
+});
+
+test("a task is deleted by its cross; the done ones go together; all can be done, and opened again", async ({
+  page,
+}) => {
+  await openWith(page, ["a", "b", "c", "d"]);
+  const clear = page.getByRole("button", { name: "clear done" });
+  await expect(clear).toBeDisabled();
+
+  await row(page, "b").hover();
+  await page.getByRole("button", { name: "delete b" }).click();
+  await expect(titles(page)).toHaveText(["a", "c", "d"]);
+
+  await row(page, "a").getByRole("checkbox").check();
+  await row(page, "d").getByRole("checkbox").check();
+  await clear.click();
+  await expect(titles(page)).toHaveText(["c"]);
+
+  await page.getByRole("button", { name: "mark all done" }).click();
+  await expect(page.getByText("all done")).toBeVisible();
+  await page.getByRole("button", { name: "reopen all" }).click();
+  await expect(page.getByText("1 left")).toBeVisible();
+
+  await page.getByRole("button", { name: "mark all done" }).click();
+  await clear.click();
+  await expect(page.getByText("nothing to do. enjoy it.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "mark all done" })).toBeDisabled();
+});
+
+test("the tasks, their order and the theme survive a reload; an emptied list stays empty", async ({ page }) => {
+  await openWith(page, ["a", "b", "c"]);
+  await row(page, "b").getByRole("checkbox").check();
+  await page.getByRole("button", { name: "move c" }).focus();
+  await page.keyboard.press("Home");
+  await page.getByRole("button", { name: "themes" }).click();
+  await page.getByRole("radio", { name: "moss" }).check();
+
+  await page.reload();
+  await expect(titles(page)).toHaveText(["c", "a", "b"]);
+  await expect(row(page, "b").getByRole("checkbox")).toBeChecked();
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#424328");
+
+  await page.getByRole("button", { name: "mark all done" }).click();
+  await page.getByRole("button", { name: "clear done" }).click();
+  await page.reload();
+  await expect(page.getByText("nothing to do. enjoy it.")).toBeVisible();
+});
+
+test("storage it can't read starts fresh, and blocked storage still lets the list work", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate((key) => localStorage.setItem(key, "{not json"), KEY);
+  await page.reload();
+  await expect(rows(page)).toHaveCount(3);
+
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new Error("blocked");
+      },
+    });
+  });
+  await page.reload();
+  await expect(rows(page)).toHaveCount(3);
+  await field(page).fill("still works");
+  await field(page).press("Enter");
+  await expect(titles(page).first()).toHaveText("still works");
+});
+
+test("a task moves by dragging its bar, and the others make way", async ({ page }) => {
+  await openWith(page, ["a", "b", "c", "d"]);
+  const grip = await page.getByRole("button", { name: "move a" }).boundingBox();
+  const target = await row(page, "c").boundingBox();
+  await page.mouse.move(grip!.x + grip!.width / 2, grip!.y + grip!.height / 2);
+  await page.mouse.down();
+  // past the middle of c, not of d
+  await page.mouse.move(grip!.x + grip!.width / 2, target!.y + target!.height * 0.75, { steps: 12 });
+  await expect(row(page, "a")).toHaveClass(/scale-\[1\.03\]/);
+  await page.mouse.up();
+  await expect(titles(page)).toHaveText(["b", "c", "a", "d"]);
+  await expect(row(page, "a")).not.toHaveClass(/scale-\[1\.03\]/);
+  await expect(page.getByText("a, moved to 3 of 4")).toBeAttached();
+
+  // and back up to the top
+  const from = await page.getByRole("button", { name: "move a" }).boundingBox();
+  const top = await row(page, "b").boundingBox();
+  await page.mouse.move(from!.x + from!.width / 2, from!.y + from!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from!.x + from!.width / 2, top!.y + 4, { steps: 12 });
+  await page.mouse.up();
+  await expect(titles(page)).toHaveText(["a", "b", "c", "d"]);
+});
+
+test("a task moves by keyboard: the arrows a place at a time, Home and End to either end", async ({ page }) => {
+  await openWith(page, ["a", "b", "c", "d"]);
+  const grip = page.getByRole("button", { name: "move b" });
+  await grip.focus();
+
+  await page.keyboard.press("ArrowDown");
+  await expect(titles(page)).toHaveText(["a", "c", "b", "d"]);
+  await expect(grip).toBeFocused();
+  await expect(page.getByText("b, moved to 3 of 4")).toBeAttached();
+
+  await page.keyboard.press("End");
+  await expect(titles(page)).toHaveText(["a", "c", "d", "b"]);
+  // it stops at the bottom
+  await page.keyboard.press("ArrowDown");
+  await expect(titles(page)).toHaveText(["a", "c", "d", "b"]);
+
+  await page.keyboard.press("Home");
+  await expect(titles(page)).toHaveText(["b", "a", "c", "d"]);
+  await page.keyboard.press("ArrowUp");
+  await expect(titles(page)).toHaveText(["b", "a", "c", "d"]);
+  await expect(grip).toBeFocused();
+});
+
+test.describe("on a 320px phone", () => {
+  test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
+
+  test("the list fits, with nothing wider than the screen, and the actions within reach", async ({ page }) => {
+    await openWith(page, ["a task with a rather long title that has to wrap onto a second line", "short"]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    const list = (await page.getByRole("region", { name: "todolist" }).boundingBox())!;
+    expect(list.x).toBeGreaterThanOrEqual(0);
+    expect(list.x + list.width).toBeLessThanOrEqual(320);
+    // nothing to hover with: the pencil and the cross are always there
+    await expect(page.getByRole("button", { name: "delete short" })).toBeVisible();
+    await page.getByRole("button", { name: "themes" }).click();
+    const swatches = (await page.getByRole("radiogroup", { name: "theme" }).boundingBox())!;
+    expect(swatches.x).toBeGreaterThanOrEqual(0);
+  });
+
+  test("a finger drags a task by its bar, and the page stays put", async ({ page }) => {
+    await openWith(page, ["a", "b", "c"]);
+    const grip = (await page.getByRole("button", { name: "move a" }).boundingBox())!;
+    const target = (await row(page, "c").boundingBox())!;
+    const [x, y] = [grip.x + grip.width / 2, grip.y + grip.height / 2];
+    const to = target.y + target.height * 0.75;
+    // Playwright's touchscreen only taps: the finger is Chrome's own touch input
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    for (let i = 1; i <= 12; i++)
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x, y: y + ((to - y) * i) / 12 }],
+      });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await expect(titles(page)).toHaveText(["b", "c", "a"]);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+  });
+});

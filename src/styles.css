@@ -1,2 +1,15 @@
 @import "tailwindcss";
 @import "./frame/theme.css";
+
+/*
+ * The list's colours before a theme is worn: blue, the default (src/themes.json). Wearing a theme writes
+ * these on the root (src/themes.ts).
+ */
+:root {
+  --todo: #609ffd;
+  --todo-deep: #4e89e2;
+  --todo-dark: #1d377c;
+  --todo-art: url("/waves/blue.svg");
+  /* a task's ground: its colour, deepened until white type on it reads in every theme */
+  --todo-row: color-mix(in srgb, var(--todo-deep) 55%, var(--todo-dark));
+}
