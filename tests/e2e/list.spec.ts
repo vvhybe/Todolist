@@ -223,6 +223,38 @@ test("a task moves by dragging its bar, and the others make way", async ({ page 
   await expect(titles(page)).toHaveText(["a", "b", "c", "d"]);
 });
 
+test("a drag whose release never comes puts the task down: the window lost, or the button found up", async ({
+  page,
+}) => {
+  await openWith(page, ["a", "b", "c"]);
+  // the pointer the page sees pressing, to send a move of its own
+  await page.evaluate(() =>
+    addEventListener("pointerdown", (e) => ((window as unknown as { pointer: number }).pointer = e.pointerId)),
+  );
+  const lift = async () => {
+    const grip = (await page.getByRole("button", { name: "move a" }).boundingBox())!;
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2 + 8, { steps: 3 });
+    await expect(row(page, "a")).toHaveClass(/scale-\[1\.03\]/);
+  };
+
+  await lift();
+  await page.evaluate(() => dispatchEvent(new Event("blur")));
+  await expect(row(page, "a")).not.toHaveClass(/scale-\[1\.03\]/);
+  await page.mouse.up();
+
+  await lift();
+  // let go somewhere the page never heard of: the next move comes with no button down
+  await page.evaluate(() => {
+    const pointerId = (window as unknown as { pointer: number }).pointer;
+    dispatchEvent(new PointerEvent("pointermove", { pointerId, buttons: 0, clientY: 400 }));
+  });
+  await expect(row(page, "a")).not.toHaveClass(/scale-\[1\.03\]/);
+  await page.mouse.up();
+  await expect(titles(page)).toHaveText(["a", "b", "c"]);
+});
+
 test("a task moves by keyboard: the arrows a place at a time, Home and End to either end", async ({ page }) => {
   await openWith(page, ["a", "b", "c", "d"]);
   const grip = page.getByRole("button", { name: "move b" });

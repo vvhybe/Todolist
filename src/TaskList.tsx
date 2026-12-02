@@ -140,15 +140,23 @@ export function TaskList({ tasks, dispatch, say, onEmptied }: Props) {
     setLifted(id);
     // the window follows the pointer, not the bar: the bar's row is moved about the list as it goes, and a
     // moved element loses the pointer
-    const onMove = (ev: globalThis.PointerEvent) => ev.pointerId === e.pointerId && move(ev.clientY);
+    const onMove = (ev: globalThis.PointerEvent) => {
+      if (ev.pointerId !== e.pointerId) return;
+      // let go where the page never heard of it, over another window or the browser's own bar
+      if (ev.buttons === 0) drop();
+      else move(ev.clientY);
+    };
     const onUp = (ev: globalThis.PointerEvent) => ev.pointerId === e.pointerId && drop();
     addEventListener("pointermove", onMove);
     addEventListener("pointerup", onUp);
     addEventListener("pointercancel", onUp);
+    // the window lost mid-drag: its release may never come
+    addEventListener("blur", drop);
     release.current = () => {
       removeEventListener("pointermove", onMove);
       removeEventListener("pointerup", onUp);
       removeEventListener("pointercancel", onUp);
+      removeEventListener("blur", drop);
       release.current = null;
     };
   };
