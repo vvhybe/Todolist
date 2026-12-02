@@ -2,7 +2,7 @@ import { Check, Pencil, X } from "lucide-react";
 import { useId, useRef, useState, type ComponentProps, type Ref } from "react";
 import { flushSync } from "react-dom";
 import { cx } from "./lib/cx";
-import type { Task } from "./tasks";
+import { MAX_TITLE, type Task } from "./tasks";
 
 /** When a task was added, in the visitor's own time: "2 Dec, 14:02". */
 const addedLabel = (added: Date) =>
@@ -68,7 +68,7 @@ export function TaskRow({ task, lifted, row, grip, cross, onChange, onDelete }: 
         {...grip}
         aria-label={`move ${task.title}`}
         title="drag to move, or use the arrow keys"
-        className="grid w-5 flex-none cursor-grab touch-none place-items-center self-stretch rounded-l-[10px] pl-2 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white active:cursor-grabbing"
+        className="grid w-6 flex-none cursor-grab touch-none place-items-center self-stretch rounded-l-[10px] pl-2 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white active:cursor-grabbing"
       >
         <span
           aria-hidden
@@ -129,7 +129,7 @@ export function TaskRow({ task, lifted, row, grip, cross, onChange, onDelete }: 
             autoFocus
             aria-label={`rename ${task.title}`}
             value={draft}
-            maxLength={200}
+            maxLength={MAX_TITLE}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
               if (e.key !== "Escape") return;
@@ -137,7 +137,7 @@ export function TaskRow({ task, lifted, row, grip, cross, onChange, onDelete }: 
               close(false, true);
             }}
             enterKeyHint="done"
-            className="h-8 min-w-0 flex-1 rounded-md border-[1.4px] border-dashed border-white/60 bg-(--todo-dark)/25 px-2 text-[15px] font-medium outline-none"
+            className="h-8 min-w-0 flex-1 rounded-md border-[1.4px] border-dashed border-white/60 bg-(--todo-dark)/25 px-2 text-[15px] font-medium outline-none focus-visible:border-solid focus-visible:border-white"
           />
           <button
             type="submit"

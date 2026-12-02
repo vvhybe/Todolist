@@ -287,8 +287,9 @@ test.describe("on a 320px phone", () => {
     const list = (await page.getByRole("region", { name: "todolist" }).boundingBox())!;
     expect(list.x).toBeGreaterThanOrEqual(0);
     expect(list.x + list.width).toBeLessThanOrEqual(320);
-    // nothing to hover with: the pencil and the cross are always there
+    // nothing to hover with: the pencil and the cross are always there; the bar is wide enough for a finger
     await expect(page.getByRole("button", { name: "delete short" })).toBeVisible();
+    expect((await page.getByRole("button", { name: "move short" }).boundingBox())!.width).toBeGreaterThanOrEqual(24);
     await page.getByRole("button", { name: "themes" }).click();
     const swatches = (await page.getByRole("radiogroup", { name: "theme" }).boundingBox())!;
     expect(swatches.x).toBeGreaterThanOrEqual(0);
